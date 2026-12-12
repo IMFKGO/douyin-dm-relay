@@ -319,3 +319,26 @@ git push --force origin main
 `webui.cli_argv()` 在冻结时改用 `--cli` 分发（`-m douyin_dm` 在 exe 里不成立）。
 Chromium 是外部二进制，首次运行靠 `--install-browser` 下载一次。
 动了这几处，务必验证 exe 里「试跑一次 / 常驻运行」两个按钮仍能调起 CLI。
+
+### CI 真构建结果（2026-12-12 夜）
+
+`v1.0.1` 的 release workflow 已实机跑通：Windows runner 上依赖安装、56 测试、
+PyInstaller 打包、zip 打包、上传 release 全部成功。产物
+`douyin-dm-relay.exe`（51.4MB）与 `douyin-dm-relay-win64.zip`（51MB）。
+
+**两个打包坑（都是真构建才暴露的，别再踩）**：
+
+1. **`SPECPATH` 是 spec 所在的目录**，不是 spec 文件路径。spec 里写成
+   `Path(SPECPATH).parent.parent` 会多退一级，CI 上报
+   `script 'D:\a\douyin-dm-relay\scripts\freeze_entry.py' not found`。
+   正确是 `.parent`。本地静态校验时把"spec 文件路径"和"SPECPATH 变量"搞混过，
+   所以**静态校验过了不等于打包能过**。
+2. **exe 文件名必须用 ASCII**。中文名上传 GitHub Release 后 asset 的 `name` 会变成
+   `default.exe`（`label` 才是中文），单独下载 exe 的用户拿到的名字与
+   `install-browser.bat` 里写死的文件名对不上。统一成 `douyin-dm-relay.exe`。
+
+**远程同步方式**：本机 `git push` / `git fetch` 的大包传输会被代理掐（间歇 502），
+`git ls-remote` 小包正常。改动通过 GitHub Git Data API 一次 commit 同步
+（`POST git/trees` 不带 base_tree → `git/commits` → `PATCH git/refs/heads/main`），
+不改写已有历史。验证远程与工作区一致要用 `git hash-object --no-filters`
+（本机 `core.autocrlf=true`，默认的 `git hash-object` 算的是 LF 版，会误报差异）。
