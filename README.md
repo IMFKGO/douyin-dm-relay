@@ -95,7 +95,7 @@ Windows 上还有三种更省事的启动方式：
 去 [Releases](https://github.com/IMFKGO/douyin-dm-relay/releases) 下载 `douyin-dm-relay-win64.zip`，解压到一个**固定目录**，然后：
 
 1. 双击 `install-browser.bat` —— 下载 Playwright 的 Chromium（约 150MB，**只需一次**，需联网）
-2. 双击 `抖音私信转发器.exe` —— 自动打开配置界面
+2. 双击 `douyin-dm-relay.exe` —— 自动打开配置界面
 3. 界面里走：环境检查 → 扫码登录 → 勾选会话 → 选输出方式 → 试跑一次
 
 > 登录态、去重记录、下载文件都写在 exe 所在目录的 `data/` 下。
@@ -104,9 +104,9 @@ Windows 上还有三种更省事的启动方式：
 命令行也留着（把 `--cli` 加在前面）：
 
 ```bat
-抖音私信转发器.exe --cli --check
-抖音私信转发器.exe --cli --once
-抖音私信转发器.exe --cli --loop --interval 300
+douyin-dm-relay.exe --cli --check
+douyin-dm-relay.exe --cli --once
+douyin-dm-relay.exe --cli --loop --interval 300
 ```
 
 **为什么 exe 还得下一次浏览器**：Chromium 是 Playwright 的外部二进制，PyInstaller 打不进去，硬塞进 zip 会让体积涨到 250MB+。下载一次后落在用户目录长期复用，比每次随包携带划算。
@@ -131,7 +131,7 @@ douyin-dm-relay --check   # 命令行
 ```bash
 pip install -e . pyinstaller
 pyinstaller --clean --noconfirm scripts/douyin-dm-relay.spec
-# 产物 dist/抖音私信转发器.exe
+# 产物 dist/douyin-dm-relay.exe
 ```
 
 推一个 `v*` tag 会自动跑 [release workflow](.github/workflows/release.yml) 构建并发布。

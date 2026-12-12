@@ -5,7 +5,7 @@
     pip install -e . pyinstaller
     pyinstaller --clean --noconfirm scripts/douyin-dm-relay.spec
 
-产物：dist/抖音私信转发器.exe
+产物：dist/douyin-dm-relay.exe
 """
 from pathlib import Path
 
@@ -50,7 +50,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="抖音私信转发器",
+    name="douyin-dm-relay",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

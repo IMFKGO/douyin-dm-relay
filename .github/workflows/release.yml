@@ -39,7 +39,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p release
-          cp "dist/抖音私信转发器.exe" release/
+          cp "dist/douyin-dm-relay.exe" release/
           cp config.example.json release/
           cp README.md release/
           cp LICENSE release/
@@ -54,4 +54,4 @@ jobs:
           body_path: docs/RELEASE-NOTES.md
           files: |
             douyin-dm-relay-win64.zip
-            release/抖音私信转发器.exe
+            release/douyin-dm-relay.exe

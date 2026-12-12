@@ -1,6 +1,6 @@
 # 发布说明（模板）
 
-## 抖音私信转发器 vX.Y.Z
+## 抖音私信转发器 v1.0.1
 
 从 AstrBot 插件生态剥离的独立工具；不装 AstrBot 也能用，`astrbot` 是可选输出模式之一。
 
@@ -8,7 +8,7 @@
 
 1. 下载 `douyin-dm-relay-win64.zip`，解压到任意**固定目录**（例如 `D:\douyin-dm-relay`）
 2. 双击 `install-browser.bat`，等 Chromium 下载完（约 150MB，只需一次）
-3. 双击 `抖音私信转发器.exe`，会自动打开配置界面
+3. 双击 `douyin-dm-relay.exe`，会自动打开配置界面
 4. 界面里：环境检查 → 扫码登录 → 勾选会话 → 选输出方式 → 试跑一次
 
 > 登录态、去重记录、下载文件全都写在 exe 所在目录的 `data/` 下。
@@ -18,7 +18,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `抖音私信转发器.exe` | 主程序（配置界面 + 命令行） |
+| `douyin-dm-relay.exe` | 主程序（配置界面 + 命令行） |
 | `install-browser.bat` | 首次下载 Chromium |
 | `config.example.json` | 配置样例，可复制成 `config.json` |
 | `README.md` | 完整文档 |
@@ -26,9 +26,9 @@
 ### 命令行（可选）
 
 ```
-抖音私信转发器.exe --cli --check
-抖音私信转发器.exe --cli --once
-抖音私信转发器.exe --cli --loop --interval 300
+douyin-dm-relay.exe --cli --check
+douyin-dm-relay.exe --cli --once
+douyin-dm-relay.exe --cli --loop --interval 300
 ```
 
 ### 已知限制
