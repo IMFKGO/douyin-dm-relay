@@ -41,7 +41,7 @@ QQ 群 / 微信群 / 你的 webhook
 ### 1. 安装
 
 ```bash
-git clone https://github.com/<你的用户名>/douyin-dm-relay.git
+git clone https://github.com/IMFKGO/douyin-dm-relay.git
 cd douyin-dm-relay
 
 python -m venv .venv
