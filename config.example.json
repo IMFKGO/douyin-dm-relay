@@ -1,0 +1,56 @@
+{
+  "_说明": "复制本文件为 config.json 后按需修改。不写也能跑，所有项都有默认值。",
+
+  "douyin": {
+    "_conversations": "要读哪个私信会话。填会话名，多个用逗号分隔，按顺序尝试。先跑 --list-conversations 看有哪些",
+    "conversations": ["这里填你的会话名"],
+    "_profile_dir": "浏览器登录态目录。扫码一次长期有效，别删",
+    "profile_dir": "data/browser-profile",
+    "_out_dir": "下载缓存目录。超 cache_max_mb 自动删最旧的",
+    "out_dir": "data/downloads"
+  },
+
+  "behavior": {
+    "_max_per_fetch": "每次最多转发几条（防止一次刷屏）",
+    "max_per_fetch": 3,
+    "_scan_limit": "扫描聊天最近多少个气泡。太小会漏，太大会慢",
+    "scan_limit": 12,
+    "_video_height": "视频转码目标高度。0 = 不转码直接发原文件（快但文件大）",
+    "video_height": 720,
+    "_cache_max_mb": "下载缓存上限（MB）。0 = 不限制",
+    "cache_max_mb": 500,
+    "_dedupe_window": "去重窗口（秒）。0 = 见过就永不重发（推荐）",
+    "dedupe_window": 0,
+    "_headless": "无头模式。强烈建议保持 false —— 无头会被抖音识别弹验证码",
+    "headless": false
+  },
+
+  "ffmpeg": "",
+  "_ffmpeg": "ffmpeg 路径。留空则从 PATH 找。找不到也能跑，只是跳过转码",
+
+  "output": {
+    "_mode": "astrbot / webhook / none",
+    "_mode_说明": "astrbot=走 AstrBot API；webhook=POST 到任意 URL；none=只下载不发送",
+    "mode": "none",
+
+    "_astrbot_group_id": "mode=astrbot 时必填：目标 QQ 群号",
+    "astrbot_group_id": "",
+
+    "_webhook_url": "mode=astrbot 时填 AstrBot 的 API 地址；mode=webhook 时填你的接收地址",
+    "webhook_url": "",
+    "_webhook_token": "可选的 Bearer token",
+    "webhook_token": "",
+    "_max_send_attempts": "发送失败挂起重试的最多次数",
+    "max_send_attempts": 3
+  },
+
+  "learn": {
+    "_enabled": "扒评论区写语料库/表情库。默认关，依赖你自己的语料格式",
+    "enabled": false,
+    "corpus_file": "data/corpus.jsonl",
+    "stickers_dir": "data/stickers"
+  },
+
+  "log_file": "data/relay.log",
+  "debug": false
+}
