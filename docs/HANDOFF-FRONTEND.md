@@ -226,3 +226,23 @@ cfg = C.load()           # 读
 
 有任何拿不准的地方，先读 `src/douyin_dm/config.py`（配置定义，有详细注释）
 和 `README.md`（用户视角）。
+
+
+---
+
+## 九、补充：当前远程状态（2026-12-12 18:20）
+
+- 远程已包含本交接包与全部选择器配置项（18 个文件）
+- 与本地逐文件哈希比对一致（README 仅换行符差异，GitHub 自动规范化）
+- 48 个测试全过
+
+**注意**：GitHub 上最新 commit 可能不是一次性的（部分文件通过 API 单独提交）。
+如果你要接手并继续开发，建议：
+
+```bash
+git clone https://github.com/IMFKGO/douyin-dm-relay.git
+cd douyin-dm-relay
+git log --oneline        # 确认历史
+pip install -e ".[dev]"
+pytest -q                # 应该 48 passed
+```
