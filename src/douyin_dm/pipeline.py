@@ -206,7 +206,10 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
 
     on_detail = _on_detail_factory(detail_map)
     page.on("response", on_detail)
-    for idx in range(min(max(1, scan_limit), n)):
+    # 从 DOM 尾部取最近 scan_limit 个气泡。DOM 顺序 = 聊天从上到下 = 旧→新，
+    # 从头取会永远只看最老的一批，底部的新分享扫不到。
+    start = max(0, n - min(max(1, scan_limit), n))
+    for idx in range(start, n):
         media: list[str] = []
         pics: list[str] = []
 
@@ -393,7 +396,8 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
     missed = sum(1 for d in diag if "计漏取" in d)
 
     if probe:
-        F.save_chat_state(cfg, key_counts, dead_now)
+        # probe 是只读诊断：绝不写 chat_state。写了会把 counts 推进到当前值，
+        # 下一轮 --once 判定「没有增量」→ 这批内容永远发不出去。
         return {"ok": True, "missed": missed, "probe": [
             {"idx": c["idx"], "key": c["key"], "kind": c["kind"],
              "title": c["title"], "pics": len(c["pics"]),
@@ -452,7 +456,9 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
         diag.append(f"跳过积压 {len(backlog)} 条")
 
     cfg.out_dir.mkdir(parents=True, exist_ok=True)
-    stamp = time.strftime("%Y%m%d-%H%M%S")
+    # 秒级精度不够：同一秒内连续取件会让文件名撞车，后一次覆盖前一次的文件，
+    # pending 里还引用着旧路径时会补发出错内容。加毫秒后缀。
+    stamp = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time() * 1000) % 1000:03d}"
     hashes = F.load_hashes(cfg)
     items: list[dict] = []
     dups: list[dict] = []
@@ -465,11 +471,22 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
             continue
         (dups if it.get("dup") else items).append(it)
 
-    # 发出去的 + 跳过的积压都写 seen；下载/转码失败的不写（下次还能重试）
-    all_keys = {c["key"]: seen.get(c["key"], now) for c in fresh
-                if c.get("key") and str(c["key"]) not in failed}
-    all_keys.update({i["key"]: now for i in items if i.get("key")})
+    # 只把「本轮真正处理完」的写 seen：成功产出的 items + 内容哈希重复的 dups。
+    # 下载/转码失败的不写（下次重试）；超出 max_per_fetch 的积压不写（下轮补发）。
+    # 早期版本这里遍历 fresh 把积压一并标记已读，等于静默丢内容。
+    handled = {str(i["key"]) for i in items + dups if i.get("key")}
+    all_keys = {k: now for k in handled}
     F.save_seen(cfg, {**seen, **all_keys})
+    # chat_state 的 counts 也要「只推进已处理项」。否则积压 key 被记成当前值，
+    # 下一轮 bubble_is_increment 判定 cur==prev（无增量）→ 照样补发不出来。
+    unhandled = ({str(c["key"]) for c in to_send + backlog if c.get("key")}
+                 - handled)
+    counts_out = dict(key_counts)
+    for k in unhandled:
+        if k in prev_counts:
+            counts_out[k] = prev_counts[k]     # 沿用旧值，下轮仍是增量
+        else:
+            counts_out.pop(k, None)            # 上轮没有 → 下轮 cur>prev(0)
     new_hashes = dict(hashes)
     for i in items:
         if i.get("hash"):
@@ -481,13 +498,13 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
 
     if not items:
         if dups:
-            F.save_chat_state(cfg, key_counts, dead_now)
+            F.save_chat_state(cfg, counts_out, dead_now)
             return {"ok": True, "skip": f"内容已发过（{len(dups)} 条哈希重复）",
                     "count": 0, "missed": missed, "diag": diag}
         return {"ok": False, "error": "下载/转码失败",
                 "missed": missed, "diag": diag}
 
-    F.save_chat_state(cfg, key_counts, dead_now)
+    F.save_chat_state(cfg, counts_out, dead_now)
     return {"ok": True, "items": items, "count": len(items), "at": stamp,
             "cands": len(cands), "skipped_backlog": len(backlog),
             "dup": len(dups), "missed": missed, "diag": diag}

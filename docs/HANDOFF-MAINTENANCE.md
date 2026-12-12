@@ -75,7 +75,9 @@ log.py        日志
 
 **怎么修**：
 - 检查 `--loop` 的间隔（默认 300 秒，别调太小）
-- 连续取件之间有 600-900 秒随机间隔（`output` 里的 pending 逻辑之外，这条在调用侧）
+- **注意**：上游调度层有 600-900 秒随机间隔，但本仓库的 `cmd_loop` 只有固定
+  `time.sleep(max(30, interval))`，没有随机抖动、没有指数退避。风控严重时
+  建议手动把 `--interval` 调大，别指望代码自动避让。
 - 真被风控了只能人工过验证：临时把 `headless` 设 false，把窗口挪回屏幕
 
 **代码位置**：`fetch.open_chat` 里有 `if "验证码" in page.title()` 的判断，
@@ -168,11 +170,13 @@ all_keys = {c["key"]: ... for c in fresh if str(c["key"]) not in failed}
 
 ```bash
 pip install -e ".[dev]"
-pytest -q          # 48 个，1 秒内跑完
+pytest -q          # 56 个，1 秒内跑完
 ```
 
 **测试不依赖浏览器和网络** —— 用假 page 对象走真实代码路径
 （`tests/test_pipeline.py::FakePage`）。
+`tests/test_regressions.py` 是 2026-12-12 审阅后补的 8 个回归场景，
+每组都做过变异测试确认会变红。
 
 ### 5.1 改了代码怎么验证测试还有效
 
@@ -242,10 +246,11 @@ git checkout src/douyin_dm/fetch.py
 
 | 项 | 状态 |
 |---|---|
-| 后端 | 完成，48 测试全过 |
+| 后端 | 完成，56 测试全过（48 原有 + 8 回归） |
 | 配置 | 全部外置（含选择器），无硬编码路径 |
-| 文档 | README / WEBHOOK / 两份交接包 |
-| 前端 | **待做**（见 `HANDOFF-FRONTEND.md`） |
+| 文档 | README / WEBHOOK / 两份交接包 / RELEASE-NOTES |
+| 前端 | 完成（`webui.py` + `public/` + 启动脚本与图标） |
+| 部署 | exe release 工作流（`.github/workflows/release.yml`） |
 | 已知遗留 | `--loop` 的间隔是固定值，没有指数退避；风控严重时建议手动调大 |
 
 ---
@@ -285,3 +290,32 @@ git push --force origin main
 ```
 
 **force push 前确认没有别人在协作。**
+
+---
+
+## 十一、维护记录：2026-12-12 审阅与修复
+
+交接审阅发现 5 个会导致**静默丢内容**的缺陷，均先补回归测试（变红）再修，
+并做了 5 组变异测试确认测试有效。改动的理由写在代码注释里，别当"简洁化"删掉：
+
+| 缺陷 | 修法 |
+|---|---|
+| `--probe` 推进气泡基线，吃掉下轮内容 | probe 分支只读，不写 `chat_state` |
+| 积压被写进 `seen` 永久不补发 | `seen` 与 `counts` 只推进「本轮真正处理完」的 key |
+| 扫描窗口从 DOM 头部取（最旧） | 改为从尾部取 `scan_limit` 个 |
+| `open_chat` 写死 `MSG_SELECTOR` | 改用 `cfg.sel_msg_item` |
+| pending 达上限永久堆积 | 移出队列并归档到 `abandoned.json` |
+
+另外补的小修：下载文件名加毫秒后缀，避免同秒连续取件撞名覆盖。
+
+**去重的分层没动**：`seen`（modal_id）/ `sent-hash`（内容哈希）/
+`pause_autoplay` / 气泡指纹增量，四层各自防的场景不同，本次改动只调整了
+「哪些 key 算已处理」的记账口径。**再改这块前先跑 `tests/test_regressions.py`。**
+
+### exe release 注意事项
+
+冻结后 `__file__` 指向临时解包目录，所以 `config._detect_root()` 用
+`sys.executable` 所在目录当运行根，静态资源另由 `resource_dir()` 从 `_MEIPASS` 取。
+`webui.cli_argv()` 在冻结时改用 `--cli` 分发（`-m douyin_dm` 在 exe 里不成立）。
+Chromium 是外部二进制，首次运行靠 `--install-browser` 下载一次。
+动了这几处，务必验证 exe 里「试跑一次 / 常驻运行」两个按钮仍能调起 CLI。

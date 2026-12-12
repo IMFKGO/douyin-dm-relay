@@ -18,9 +18,31 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# 仓库根：src/douyin_dm/config.py → 上两级
-ROOT = Path(__file__).resolve().parent.parent.parent
+# 运行根：config.json / data/ / 登录态都落在这里。
+# 源码运行：src/douyin_dm/config.py → 上两级 = 仓库根。
+# PyInstaller 冻结：__file__ 指向 _MEIPASS 临时解包目录，绝不能拿它当根，
+# 否则登录态与去重记录每次启动都丢。此时以 exe 所在目录为准。
+def _detect_root() -> Path:
+    env = os.environ.get("DY_ROOT", "").strip()
+    if env:
+        return Path(env).expanduser().resolve()
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent.parent
+
+
+ROOT = _detect_root()
 CONFIG_FILE = ROOT / "config.json"
+
+
+def resource_dir() -> Path:
+    """静态资源目录（webui 的 public/）。冻结时在 _MEIPASS 里。"""
+    bundle = getattr(sys, "_MEIPASS", "")
+    if bundle:
+        cand = Path(bundle) / "douyin_dm" / "public"
+        if cand.is_dir():
+            return cand
+    return Path(__file__).resolve().parent / "public"
 
 
 def _env(name: str, default: str = "") -> str:

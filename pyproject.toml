@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "douyin-dm-relay"
-version = "1.0.0"
+version = "1.0.1"
 description = "抖音私信里的分享自动转发到 QQ / 微信 / webhook"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -23,9 +23,16 @@ dev = ["pytest>=7"]
 
 [project.scripts]
 douyin-dm-relay = "douyin_dm.cli:main"
+douyin-dm-relay-webui = "douyin_dm.webui:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# 前端静态资源不是 Python 包，必须显式声明才会进 wheel。
+# 否则 pip install 之后 `douyin-dm-relay-webui` 打开是 404。
+[tool.setuptools.package-data]
+douyin_dm = ["public/*.html", "public/*.css", "public/*.js",
+             "public/*.svg", "public/*.png", "public/*.ico"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

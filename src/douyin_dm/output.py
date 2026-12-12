@@ -84,6 +84,30 @@ def pending_fail(cfg: Config, *, kind: str, title: str, error: str,
     log.warn("已挂起待重试：%s", str(error)[:120])
 
 
+def _abandoned_file(cfg: Config) -> Path:
+    return cfg.out_dir / "abandoned.json"
+
+
+def pending_abandon(cfg: Config, items: list[dict]) -> None:
+    """把放弃重试的条目归档，而不是无声删除（便于人工补发/排查）。"""
+    if not items:
+        return
+    p = _abandoned_file(cfg)
+    try:
+        old = json.loads(p.read_text("utf-8"))
+        if not isinstance(old, list):
+            old = []
+    except (OSError, ValueError):
+        old = []
+    merged = old + items
+    try:
+        tmp = p.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(merged[-200:], ensure_ascii=False), "utf-8")
+        tmp.replace(p)
+    except OSError:
+        pass
+
+
 def pending_ok(cfg: Config, ident: str) -> None:
     items = load_pending(cfg)
     kept = [x for x in items if item_id(x) != ident]
@@ -163,16 +187,27 @@ def send_item(cfg: Config, it: dict) -> tuple[bool, str]:
 
 
 def flush_pending(cfg: Config) -> int:
-    """重试挂起的条目，返回成功条数。"""
+    """重试挂起的条目，返回成功条数。
+
+    达到 max_send_attempts 的条目移出 pending 并归档到 abandoned.json，
+    否则队列只增不减、每轮重复打「放弃重试」告警。
+    """
     items = load_pending(cfg)
     if not items:
         return 0
+    limit = cfg.max_send_attempts
+    exhausted = [it for it in items
+                 if int(it.get("attempts") or 0) >= limit]
+    if exhausted:
+        for it in exhausted:
+            log.error("放弃重试（已达 %s 次）：%s；已归档到 abandoned.json",
+                      it.get("attempts"), str(it.get("title") or "")[:40])
+        pending_abandon(cfg, exhausted)
+        alive = [x for x in items if x not in exhausted]
+        save_pending(cfg, alive)
+        items = alive
     ok_n = 0
     for it in list(items):
-        if int(it.get("attempts") or 0) >= cfg.max_send_attempts:
-            log.warn("放弃重试（已达 %s 次）：%s", it.get("attempts"),
-                     str(it.get("title") or "")[:40])
-            continue
         ok, err = send_item(cfg, it)
         if ok:
             pending_ok(cfg, item_id(it))

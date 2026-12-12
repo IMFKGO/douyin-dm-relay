@@ -4,6 +4,20 @@
 
 **不逆向抖音 API，不用 root 手机，不用装 Xposed。** 只用 Playwright 开一个浏览器，模拟人点开私信、点开分享卡片、把内容取出来。
 
+## 与 AstrBot 的关系
+
+这个项目**脱胎于 [AstrBot](https://github.com/AstrBotDevs/AstrBot) 生态**：最初是 `astrbot_plugin_dsh_bridge` 插件里的一条生产链路（配合一个 1571 行的自用脚本），跑了几个月之后剥离成独立工具，把写死的路径、会话名、群号全部外置成配置，并补齐了测试。
+
+所以它**不需要先装 AstrBot 也能独立运行**——取件与发送是拆开的，输出端可插拔：
+
+| `output.mode` | 用途 | 是否依赖 AstrBot |
+|---|---|---|
+| `astrbot` | 直接调 AstrBot 的 HTTP API，配合 NapCat 发到 QQ 群 | 是 |
+| `webhook` | POST 到任意接收端（OneBot / 企业微信 / Telegram / 自建服务） | 否 |
+| `none` | 只下载不发送，调试用 | 否 |
+
+如果你已经在用 AstrBot + NapCat，选 `astrbot` 是最省事的一条路；如果只是想要个"抖音私信 → 任意 bot"的转发器，不装 AstrBot 完全没问题。上游的事件驱动调度层（`_douyin_dm_fetch`，手机收到通知触发取件）不在这个仓库里，本仓库是主动轮询版本（`--loop`），**两者触发方式不同**。
+
 ```
 抖音私信里的分享
       ↓  Playwright 打开网页版私信，逐个气泡点开
@@ -11,7 +25,7 @@
       ↓  下载 + ffmpeg 转 720p
   去重（作品 ID + 内容哈希）
       ↓
-QQ 群 / 微信群 / 你的 webhook
+AstrBot → QQ 群 / 微信群 / 你的 webhook
 ```
 
 ---
@@ -33,6 +47,96 @@ QQ 群 / 微信群 / 你的 webhook
 | Playwright | 自动装 | `pip install playwright && playwright install chromium` |
 | ffmpeg | 可选但强烈建议 | 没有也能跑，只是不转码、直接发原文件（可能太大发不出去） |
 | 抖音账号 | 一个能登录的 | 扫码一次，登录态存在本地目录 |
+
+---
+
+## 图形界面（不想敲命令就用这个）
+
+带一个本地网页客户端，所有配置都在里面点。附了应用图标（`app.ico` / `icon.svg` / PNG）和桌面快捷方式脚本。
+
+```bash
+python -m douyin_dm.webui
+```
+
+Windows 上还有三种更省事的启动方式：
+
+| 方式 | 说明 |
+|---|---|
+| 双击 `scripts\webui.bat` | 命令行方式，会留一个黑窗，适合看日志 |
+| 双击 `scripts\launch-webui.vbs` | 静默启动，不弹黑窗，自动打开带口令的页面 |
+| 桌面快捷方式 | 跑 `powershell -File scripts\make-shortcut.ps1` 生成，用 `pythonw.exe` 无窗口启动、带应用图标 |
+
+界面地址形如 `http://127.0.0.1:8788/?t=<口令>`。**只监听 `127.0.0.1`**，不接受外部连接。口令第一次启动随机生成后存到 `data/.webui-token`，复用同一条链接（也能用环境变量 `DY_WEBUI_TOKEN` 指定）；端口被占会自动顺延。
+
+界面能做的事：
+
+- 环境检查（Python / Playwright / ffmpeg 缺什么一目了然）
+- 扫码登录抖音、查看登录态
+- 读取会话列表，勾选而不是手打
+- 三种输出方式切换，带「发送测试消息」
+- 选择器改坏了一键恢复默认
+- 试跑一次 / 常驻运行 / 看 pending 队列、下载文件、日志
+- 一键打开下载目录 / 登录态目录
+
+界面只做三件事：读写 `config.json`、调命令行、读状态文件。**业务逻辑一行都没搬进来**，所以关掉界面之后 `python -m douyin_dm --check` 照样能用。
+
+安全：所有 API 请求都带口令校验；`config.json` 里的 token 在界面上掩码显示。`data/.webui-token` 别发给别人。
+
+端口被占就换一个：`python -m douyin_dm.webui --port 8790`
+
+---
+
+## 部署：新用户怎么上手
+
+有三条路，按「要不要懂命令行」选。
+
+### 方式一：exe release（推荐给不想装 Python 的人）
+
+去 [Releases](https://github.com/IMFKGO/douyin-dm-relay/releases) 下载 `douyin-dm-relay-win64.zip`，解压到一个**固定目录**，然后：
+
+1. 双击 `install-browser.bat` —— 下载 Playwright 的 Chromium（约 150MB，**只需一次**，需联网）
+2. 双击 `抖音私信转发器.exe` —— 自动打开配置界面
+3. 界面里走：环境检查 → 扫码登录 → 勾选会话 → 选输出方式 → 试跑一次
+
+> 登录态、去重记录、下载文件都写在 exe 所在目录的 `data/` 下。
+> **别把 exe 单独挪走**，`data/browser-profile/` 删了要重新扫码。
+
+命令行也留着（把 `--cli` 加在前面）：
+
+```bat
+抖音私信转发器.exe --cli --check
+抖音私信转发器.exe --cli --once
+抖音私信转发器.exe --cli --loop --interval 300
+```
+
+**为什么 exe 还得下一次浏览器**：Chromium 是 Playwright 的外部二进制，PyInstaller 打不进去，硬塞进 zip 会让体积涨到 250MB+。下载一次后落在用户目录长期复用，比每次随包携带划算。
+
+### 方式二：装到 Python 环境
+
+```bash
+pip install .
+python -m playwright install chromium
+douyin-dm-relay-webui     # 配置界面
+douyin-dm-relay --check   # 命令行
+```
+
+这种装法配置文件落在**当前工作目录**，建议先 `cd` 到一个固定目录再启动。
+
+### 方式三：源码运行（开发者）
+
+就是下面的「快速开始」。
+
+### 自己打包 exe
+
+```bash
+pip install -e . pyinstaller
+pyinstaller --clean --noconfirm scripts/douyin-dm-relay.spec
+# 产物 dist/抖音私信转发器.exe
+```
+
+推一个 `v*` tag 会自动跑 [release workflow](.github/workflows/release.yml) 构建并发布。
+打包时踩过的坑记在 `scripts/freeze_entry.py` 和 `scripts/douyin-dm-relay.spec` 的注释里：
+冻结后 `__file__` 指向临时解包目录，运行根必须改成 exe 所在目录，静态资源另从 `_MEIPASS` 取。
 
 ---
 
@@ -222,7 +326,8 @@ python -m douyin_dm --loop     # 常驻，默认每 5 分钟一次
 |---|---|---|
 | `data/browser-profile/` | 抖音登录态（含 cookie） | **别删**，删了要重新扫码 |
 | `data/downloads/` | 下载的视频/图片缓存 | 可删，超上限自动清理 |
-| `data/*.json` | 去重记录 | 可删，删了会重发已有内容 |
+| `data/*.json` | 去重记录、`pending.json`（待重试）、`abandoned.json`（放弃重试归档） | 可删，删了会重发已有内容 |
+| `data/.webui-token` | 配置界面的访问口令 | 可删，下次启动重新生成 |
 | `data/relay.log` | 运行日志 | 可删 |
 
 **登录态等于你的抖音账号。** 别把 `data/browser-profile/` 提交到 git，也别发给别人。
@@ -236,18 +341,24 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-测试覆盖去重、气泡指纹、标题清洗、配置加载、pending 队列，**不需要浏览器和网络**。
+56 个测试覆盖去重、气泡指纹、标题清洗、配置加载、pending 队列，
+以及 probe 只读、积压补发、扫描窗口、选择器配置等**回归场景**；
+**不需要浏览器和网络**，1 秒内跑完。
 
 ### 项目结构
 
 ```
 src/douyin_dm/
-├── config.py     配置加载（路径全部相对仓库根，零配置可跑）
+├── config.py     配置加载（路径全部相对运行根，零配置可跑）
 ├── fetch.py      浏览器交互 + 去重状态 + 下载转码
 ├── pipeline.py   主流程：扫描 → 判定 → 下载 → 去重
 ├── output.py     三种发送后端 + pending 重试队列
+├── webui.py      本地配置界面（仅标准库）
+├── public/       前端页面与图标
 ├── log.py        极简日志
 └── cli.py        命令行入口
+scripts/          启动脚本 / 快捷方式 / exe 打包配置
+docs/             交接包与 webhook 示例
 ```
 
 ---

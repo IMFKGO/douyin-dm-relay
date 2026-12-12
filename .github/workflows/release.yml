@@ -1,0 +1,57 @@
+name: build-exe-release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "发布用的 tag，例如 v1.0.1"
+        required: true
+        default: "v1.0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pyinstaller pytest
+          playwright install chromium
+
+      - name: 跑测试
+        run: pytest -q
+
+      - name: 打包 exe
+        run: pyinstaller --clean --noconfirm scripts/douyin-dm-relay.spec
+
+      - name: 附带配置样例与说明
+        shell: bash
+        run: |
+          mkdir -p release
+          cp "dist/抖音私信转发器.exe" release/
+          cp config.example.json release/
+          cp README.md release/
+          cp LICENSE release/
+          cp scripts/install-browser.bat release/
+          cd release && 7z a "../douyin-dm-relay-win64.zip" .
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: 抖音私信转发器 ${{ github.event.inputs.tag || github.ref_name }}
+          body_path: docs/RELEASE-NOTES.md
+          files: |
+            douyin-dm-relay-win64.zip
+            release/抖音私信转发器.exe

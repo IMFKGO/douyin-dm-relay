@@ -134,7 +134,9 @@ def open_chat(page, cfg: Config) -> bool:
             except Exception:  # noqa: BLE001
                 continue
             page.wait_for_timeout(random.randint(7000, 9500))
-            if page.locator(MSG_SELECTOR).count() > 0:
+            # 用配置里的选择器判定「是否真的进了会话」；写死常量会让改版后
+            # 用户改 config.json 也救不回来。
+            if page.locator(cfg.sel_msg_item).count() > 0:
                 log.info("已进入会话：%s", name)
                 return True
             shot = cfg.out_dir / f"fail-{attempt}.png"

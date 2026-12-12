@@ -220,9 +220,10 @@ cfg = C.load()           # 读
 
 ## 八、当前状态
 
-- 后端：**完成**，48 个测试全过
+- 后端：**完成**，56 个测试全过（含 8 个回归场景）
 - 配置：**已全部外置**（包括选择器），前端能覆盖所有可调项
-- 前端：**待做**
+- 前端：**已完成**（`webui.py` + `public/` 页面与图标 + `scripts/` 启动脚本）
+- 部署：支持 exe release，见 `README.md` 的「部署」章节与 `.github/workflows/release.yml`
 
 有任何拿不准的地方，先读 `src/douyin_dm/config.py`（配置定义，有详细注释）
 和 `README.md`（用户视角）。

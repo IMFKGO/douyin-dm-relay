@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>抖音私信转发器 · 配置</title>
+<link rel="icon" type="image/svg+xml" href="/public/icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/public/icon-192.png">
+<link rel="apple-touch-icon" href="/public/icon-192.png">
+<link rel="stylesheet" href="/public/styles.css">
+</head>
+<body>
+<div class="shell">
+
+  <header class="top">
+    <h1>抖音私信转发器</h1>
+    <span class="sub">本地配置台 · 只在这台机器上跑</span>
+    <span class="spacer"></span>
+    <span id="runState" class="sub" style="display:flex;align-items:center;gap:7px">
+      <span class="dot" id="runDot"></span>
+      <span id="runText">未运行</span>
+    </span>
+  </header>
+
+  <div class="grid">
+
+    <!-- ══ 左栏：环境 / 登录 / 会话 ══ -->
+    <div>
+      <section class="card">
+        <div class="card-head"><span class="num">01</span><h2>环境检查</h2></div>
+        <div id="envBox">
+          <div class="env-row"><span class="dot"></span><span class="name">检查中</span><span class="detail">正在读取环境…</span></div>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn sm" id="btnEnv">重新检查</button>
+          <button class="btn sm ghost" id="btnCheck">检查配置</button>
+        </div>
+        <div id="checkOut" style="margin-top:12px"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span class="num">02</span><h2>登录抖音</h2></div>
+        <div class="env-row" style="border:none;padding-top:0">
+          <span class="dot" id="loginDot"></span>
+          <span class="name" id="loginName">未登录</span>
+          <span class="detail" id="loginDetail">点下方按钮弹出浏览器扫码</span>
+        </div>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn primary" id="btnLogin">打开浏览器扫码</button>
+        </div>
+        <span class="hint" style="display:block;margin-top:9px;font-size:12px;color:var(--fg-3);line-height:1.5">
+          登录态存在本机 <span class="mono">data/browser-profile</span>，等于你的抖音账号，别外传。
+        </span>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span class="num">03</span><h2>选择会话</h2></div>
+        <div class="note">读哪个私信会话里的分享。<strong>这是最容易配错的一项</strong>——先读列表，再点选。</div>
+        <div class="btn-row" style="margin-bottom:12px">
+          <button class="btn sm" id="btnListConv">读取会话列表</button>
+        </div>
+        <div class="conv-list" id="convList"></div>
+        <div class="field" style="margin-top:12px">
+          <label>已选会话</label>
+          <div class="tag-wrap" id="convTags">
+            <input type="text" id="convInput" placeholder="也可手动输入后回车">
+          </div>
+          <span class="hint">按顺序尝试，命中即用。</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span class="num">✓</span><h2>当前配置一览</h2></div>
+        <div id="summaryBox">
+          <span class="hint">读取中…</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- ══ 右栏：输出 / 高级 / 运行 ══ -->
+    <div>
+      <section class="card">
+        <div class="card-head"><span class="num">04</span><h2>输出设置</h2></div>
+        <div class="modes" id="modes">
+          <div class="mode" data-mode="none"><div class="t">只下载</div><div class="d">不发送<br>调试用</div></div>
+          <div class="mode" data-mode="astrbot"><div class="t">转发 QQ</div><div class="d">AstrBot<br>API 发送</div></div>
+          <div class="mode" data-mode="webhook"><div class="t">Webhook</div><div class="d">POST 到<br>任意地址</div></div>
+        </div>
+
+        <div id="fieldsAstrbot" hidden>
+          <div class="field">
+            <label for="astrbotGroup">目标 QQ 群号</label>
+            <input type="text" id="astrbotGroup" placeholder="例如 907742148">
+          </div>
+          <div class="field">
+            <label for="webhookUrl">AstrBot API 地址</label>
+            <input type="text" id="webhookUrl" placeholder="http://127.0.0.1:6185/api/v1/message/send">
+          </div>
+          <div class="field">
+            <label for="webhookToken">API token<span class="hint" style="display:inline;margin:0">（可选）</span></label>
+            <input type="password" id="webhookToken" placeholder="留空则不带头">
+          </div>
+        </div>
+
+        <div id="fieldsWebhook" hidden>
+          <div class="field">
+            <label for="webhookUrlW">接收地址</label>
+            <input type="text" id="webhookUrlW" placeholder="https://your-endpoint/hook">
+          </div>
+          <div class="field">
+            <label for="webhookTokenW">Bearer token<span class="hint" style="display:inline;margin:0">（可选）</span></label>
+            <input type="password" id="webhookTokenW" placeholder="留空则不带头">
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:14px">
+          <button class="btn sm" id="btnTest">发送测试消息</button>
+        </div>
+        <div id="testOut" style="margin-top:10px"></div>
+      </section>
+
+      <details class="adv">
+        <summary>高级 · 行为参数</summary>
+        <div class="body">
+          <div class="row">
+            <div class="field">
+              <label for="maxPerFetch">每轮最多转发</label>
+              <input type="number" id="maxPerFetch" min="1" max="10">
+              <span class="hint">太大容易刷屏 + 风控</span>
+            </div>
+            <div class="field">
+              <label for="scanLimit">扫描气泡数</label>
+              <input type="number" id="scanLimit" min="5" max="30">
+              <span class="hint">太小会漏，太大会慢</span>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="videoHeight">转码高度</label>
+              <select id="videoHeight">
+                <option value="480">480p</option>
+                <option value="720">720p</option>
+                <option value="1080">1080p</option>
+                <option value="0">不转码（发原文件）</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cacheMax">缓存上限 MB</label>
+              <input type="number" id="cacheMax" min="0">
+              <span class="hint">0 = 不限制</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="dedupe">去重窗口（秒）</label>
+            <input type="number" id="dedupe" min="0">
+            <span class="hint warn">0 = 见过就永不重发（推荐）</span>
+          </div>
+          <div class="field">
+            <label class="switch">
+              <input type="checkbox" id="headless" disabled>
+              <span class="track"></span>
+              <span class="lbl">无头模式（已锁定为关）</span>
+            </label>
+            <span class="hint warn">无头必弹验证码，所以锁死为关。这是抖音的风控，不是配置问题。</span>
+          </div>
+        </div>
+      </details>
+
+      <details class="adv">
+        <summary>高级 · 页面选择器</summary>
+        <div class="body">
+          <div class="note warn">抖音改版抓不到内容时，先改这里，不用等新版本。改坏了点「恢复默认」。</div>
+          <div class="field">
+            <label for="selMsgItem">消息气泡</label>
+            <input type="text" id="selMsgItem" class="mono">
+          </div>
+          <div class="field">
+            <label for="selVideoDesc">视频标题</label>
+            <input type="text" id="selVideoDesc" class="mono">
+          </div>
+          <div class="field">
+            <label for="selConversation">会话条目</label>
+            <input type="text" id="selConversation" class="mono">
+          </div>
+          <div class="field">
+            <label for="selCloseBtn">弹窗关闭按钮</label>
+            <input type="text" id="selCloseBtn" class="mono">
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="uiTextMessage">「消息」按钮文案</label>
+              <input type="text" id="uiTextMessage">
+              <span class="hint">英文界面填 Messages</span>
+            </div>
+            <div class="field">
+              <label>兜底点击坐标</label>
+              <div class="row">
+                <input type="number" id="fbX" placeholder="X">
+                <input type="number" id="fbY" placeholder="Y">
+              </div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn sm ghost" id="btnResetSel">恢复默认值</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="adv">
+        <summary>高级 · 其他</summary>
+        <div class="body">
+          <div class="field">
+            <label for="ffmpegPath">ffmpeg 路径</label>
+            <div class="row">
+              <input type="text" id="ffmpegPath" class="mono" placeholder="留空从 PATH 找">
+              <button class="btn sm" id="btnDetectFfmpeg">自动检测</button>
+            </div>
+            <span class="hint" id="ffmpegHint">—</span>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="profileDir">登录态目录</label>
+              <input type="text" id="profileDir" class="mono" readonly>
+              <span class="hint warn">改了要重新扫码，别随便动。</span>
+            </div>
+            <div class="field">
+              <label for="outDir">下载目录</label>
+              <input type="text" id="outDir" class="mono">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn sm ghost" id="btnOpenProfile">打开登录态目录</button>
+            <button class="btn sm ghost" id="btnOpenOut">打开下载目录</button>
+          </div>
+          <div class="field" style="margin-top:15px">
+            <label class="switch">
+              <input type="checkbox" id="debug">
+              <span class="track"></span>
+              <span class="lbl">调试日志</span>
+            </label>
+          </div>
+          <div class="field">
+            <label class="switch">
+              <input type="checkbox" id="learnEnabled">
+              <span class="track"></span>
+              <span class="lbl">评论学习（默认关）</span>
+            </label>
+            <span class="hint">依赖你自己的语料格式，强开只会制造垃圾数据。</span>
+          </div>
+        </div>
+      </details>
+
+      <section class="card">
+        <div class="card-head"><span class="num">05</span><h2>运行</h2></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnSave">保存配置</button>
+          <button class="btn" id="btnOnce">试跑一次</button>
+          <button class="btn" id="btnLoop">常驻运行</button>
+          <button class="btn danger" id="btnStop" hidden>停止常驻</button>
+        </div>
+        <div id="runOut" style="margin-top:12px"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span class="num">06</span><h2>运行状态</h2></div>
+        <div class="field">
+          <label>待发队列</label>
+          <div id="queueBox"><span class="hint">队列为空</span></div>
+        </div>
+        <div class="field">
+          <label>最近下载</label>
+          <div id="dlBox"><span class="hint">暂无文件</span></div>
+        </div>
+        <div class="field">
+          <label>日志</label>
+          <div class="logbox" id="logBox"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="/public/app.js"></script>
+</body>
+</html>

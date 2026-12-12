@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1815"/><stop offset="1" stop-color="#12100e"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="105" fill="none"
+        stroke="#ffffff" stroke-opacity="0.07" stroke-width="2"/>
+  <!-- 抖音音符居中偏左，放大 -->
+  <g fill="#ece6df">
+    <path d="M150 330 c0 -34 28 -60 63 -60 10 0 19 2 27 5 l0 -170 54 0 0 48
+             c 16 -7 34 -9 52 -5 l0 46 c -20 -7 -40 -5 -52 2 l0 134
+             c 0 38 -31 68 -72 68 -38 0 -72 -27 -72 -68 z"/>
+  </g>
+  <!-- 三条速度线 + 箭头：表示"流出去" -->
+  <g stroke="#b8763f" stroke-linecap="round" fill="none">
+    <path d="M330 190 H430" stroke-width="16" stroke-opacity="0.55"/>
+    <path d="M330 256 H462" stroke-width="22"/>
+    <path d="M330 322 H430" stroke-width="16" stroke-opacity="0.55"/>
+  </g>
+  <path d="M446 226 L500 256 L446 286 Z" fill="#b8763f" stroke-linejoin="round"/>
+</svg>
