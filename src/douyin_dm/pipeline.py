@@ -192,7 +192,7 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
     """扫聊天里未处理过的分享，下载转码后返回可发项（不负责发送）。"""
     max_items = max_items or cfg.max_per_fetch
     scan_limit = scan_limit or cfg.scan_limit
-    msgs = page.locator(F.MSG_SELECTOR)
+    msgs = page.locator(cfg.sel_msg_item)
     n = msgs.count()
     if not n:
         return {"ok": False, "error": "聊天里没有消息气泡"}
@@ -217,20 +217,20 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
             elif "douyinpic" in u and "~tplv" in u:
                 pc.append(u)
 
-        F.close_modal(page)
+        F.close_modal(page, cfg)
         # 等残留弹窗真正关掉：URL 里还有 modal_id 时点气泡会被遮罩吞掉
         for _ in range(6):
             if not F.modal_id(page):
                 break
-            F.close_modal(page)
+            F.close_modal(page, cfg)
             page.wait_for_timeout(random.randint(400, 700))
         page.on("request", _on_req)
         try:
             # 没有 <img> 也没有 video-desc 的气泡是纯文本，点了也不会有弹窗
             try:
                 looks_like_card = msgs.nth(idx).evaluate(
-                    "e => !!(e.querySelector('img')"
-                    " || e.querySelector('[data-e2e=\"video-desc\"]'))")
+                    "(e, sel) => !!(e.querySelector('img') || e.querySelector(sel))",
+                    cfg.sel_video_desc)
             except Exception:  # noqa: BLE001
                 looks_like_card = True
             if not looks_like_card:
@@ -264,7 +264,7 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
                 mid = F.wait_new_modal(page, 5000)
                 if mid:
                     break
-                F.close_modal(page)
+                F.close_modal(page, cfg)
                 page.wait_for_timeout(random.randint(300, 600))
             if not mid:
                 # 点不开的气泡（表情/贴纸卡）按文本指纹记忆 3 天，不再每轮重试
@@ -286,7 +286,7 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
             page.wait_for_timeout(random.randint(2500, 4500))
             if not media and not pics:
                 try:
-                    page.mouse.click(640, 450)
+                    page.mouse.click(cfg.fallback_click_x, cfg.fallback_click_y)
                     page.wait_for_timeout(random.randint(2500, 4500))
                 except Exception:  # noqa: BLE001
                     pass
@@ -310,7 +310,7 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
                             and "media-audio" not in u), "")
             aud = "" if meta.get("vid") else next(
                 (u for u in media if "/audio/" in u or "media-audio" in u), "")
-            info = F.modal_info(page)
+            info = F.modal_info(page, cfg)
             dom_urls = F.dedupe_pics(list(info.get("pics") or []))
             net_pics = F.dedupe_pics(pics)
             if dom_urls:
@@ -381,8 +381,8 @@ def fetch_new(cfg: Config, page, request_ctx=None, *,
     # 逐气泡滚动会改变视口坐标 → 排序前统一重测 y
     try:
         ys = page.evaluate(
-            """() => Array.from(document.querySelectorAll('[data-e2e="msg-item-content"]'))
-                .map(e => e.getBoundingClientRect().top)""")
+            "(sel) => Array.from(document.querySelectorAll(sel))"
+            ".map(e => e.getBoundingClientRect().top)", cfg.sel_msg_item)
         for c in cands:
             i = c["idx"]
             if isinstance(ys, list) and i < len(ys):

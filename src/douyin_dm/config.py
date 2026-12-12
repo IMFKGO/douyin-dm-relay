@@ -39,6 +39,19 @@ class Config:
     # 下载缓存目录
     out_dir: Path = ROOT / "data" / "downloads"
 
+    # ── 页面选择器（抖音改版时改这里，不用动代码）──────────────
+    # 这些是 DOM 选择器/UI 文案，抖音前端一改版就可能失效。
+    # 全部外置，让使用者自己能在前端里改，不必等我发新版本。
+    sel_msg_item: str = '[data-e2e="msg-item-content"]'
+    sel_video_desc: str = '[data-e2e="video-desc"]'
+    sel_conversation: str = '[data-e2e="conversation-item"]'
+    sel_close_btn: str = '[data-e2e="video-detail-close"], [data-e2e="close"], [aria-label="关闭"], [aria-label="close"]'
+    # 「消息」入口的按钮文案（抖音中文界面是「消息」，英文界面是 Messages）
+    ui_text_message: str = "消息"
+    # 弹窗没自动播放时的兜底点击坐标（相对视口中心附近）
+    fallback_click_x: int = 640
+    fallback_click_y: int = 450
+
     # ── 行为 ────────────────────────────────────────────────
     # 每次最多转发几条
     max_per_fetch: int = 3
@@ -161,6 +174,19 @@ def load(path: Path | None = None) -> Config:
 
     cfg.profile_dir = _resolve(str(douyin.get("profile_dir") or ""), cfg.profile_dir)
     cfg.out_dir = _resolve(str(douyin.get("out_dir") or ""), cfg.out_dir)
+
+    sel = raw.get("selectors") or {}
+    if isinstance(sel, dict):
+        for key, attr in (("msg_item", "sel_msg_item"),
+                          ("video_desc", "sel_video_desc"),
+                          ("conversation", "sel_conversation"),
+                          ("close_btn", "sel_close_btn"),
+                          ("ui_text_message", "ui_text_message")):
+            v = str(sel.get(key) or "").strip()
+            if v:
+                setattr(cfg, attr, v)
+        cfg.fallback_click_x = _as_int(sel.get("fallback_click_x"), cfg.fallback_click_x)
+        cfg.fallback_click_y = _as_int(sel.get("fallback_click_y"), cfg.fallback_click_y)
 
     cfg.max_per_fetch = max(1, _as_int(behavior.get("max_per_fetch"), cfg.max_per_fetch))
     cfg.scan_limit = max(1, _as_int(behavior.get("scan_limit"), cfg.scan_limit))

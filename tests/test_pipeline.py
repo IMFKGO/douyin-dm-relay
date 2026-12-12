@@ -42,7 +42,7 @@ class _FakeEl:
         self._idx = idx
 
     def evaluate(self, js: str, *a):
-        # pipeline 用它判断「是不是分享卡片」
+        # pipeline 用它判断「是不是分享卡片」（选择器作为参数传入）
         return bool(self._card.get("is_card", True))
 
     def click(self, timeout: int = 0):
@@ -106,8 +106,8 @@ class FakePage:
         raise AssertionError("不该走到坐标点击")
 
     def evaluate(self, js: str, *a):
-        # 重测 y 坐标：只有这条 JS 以 map(e => e.getBoundingClientRect().top) 结尾
-        if "msg-item-content" in js and ".map(e => e.getBoundingClientRect().top)" in js:
+        # 重测 y 坐标：选择器由参数传入（配置化后不再硬编码）
+        if ".map(e => e.getBoundingClientRect().top)" in js:
             return [c.get("y", 0) for c in self._cards]
         # modal_info 的探针：返回弹窗标题与图（模拟图集）
         if "video-desc" in js and "hasVideo" in js:
@@ -252,3 +252,34 @@ class TestCacheCleanup:
         (cfg.out_dir / "old.bin").write_bytes(b"y" * (900 * 1024))
         F.cleanup_cache(cfg, protect_prefix="20261212-120000")
         assert keep.exists(), "受保护的文件被删了"
+
+
+class TestSelectorsConfigurable:
+    """抖音改版时用户能改配置自救，不用等新版本。"""
+
+    def test_selector_defaults(self, tmp_path):
+        cfg = C.load(tmp_path / "none.json")
+        assert cfg.sel_msg_item == '[data-e2e="msg-item-content"]'
+        assert cfg.ui_text_message == "消息"
+        assert cfg.fallback_click_x == 640
+
+    def test_selector_override(self, tmp_path):
+        p = tmp_path / "c.json"
+        p.write_text(json.dumps({
+            "selectors": {
+                "msg_item": '[data-e2e="new-msg"]',
+                "ui_text_message": "Messages",
+                "fallback_click_x": 800,
+            }
+        }), encoding="utf-8")
+        cfg = C.load(p)
+        assert cfg.sel_msg_item == '[data-e2e="new-msg"]'
+        assert cfg.ui_text_message == "Messages"
+        assert cfg.fallback_click_x == 800
+
+    def test_close_btn_split(self, tmp_path):
+        """close_btn 是逗号分隔多选择器，代码要能拆开逐个试。"""
+        cfg = C.load(tmp_path / "none.json")
+        sels = [x.strip() for x in cfg.sel_close_btn.split(",") if x.strip()]
+        assert len(sels) >= 2
+        assert all(x for x in sels)

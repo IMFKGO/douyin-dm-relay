@@ -75,16 +75,16 @@ def make_context(p, cfg: Config):
 
 
 # ── 会话列表（给用户填配置用）──────────────────────────────────
-def list_conversations(page) -> list[str]:
+def list_conversations(page, cfg: Config) -> list[str]:
     """列出私信抽屉里可见的会话名，帮用户填 `douyin.conversations`。"""
     try:
-        page.get_by_text("消息", exact=True).first.click(timeout=8000)
+        page.get_by_text(cfg.ui_text_message, exact=True).first.click(timeout=8000)
     except Exception:  # noqa: BLE001
         return []
     page.wait_for_timeout(random.randint(3000, 5000))
     try:
         names = page.evaluate(
-            """() => Array.from(document.querySelectorAll('[data-e2e="conversation-item"]'))
+            f"""() => Array.from(document.querySelectorAll('{cfg.sel_conversation}'))
                 .map(e => (e.innerText || '').split('\\n')[0].trim())
                 .filter(Boolean)""")
         if names:
@@ -124,7 +124,7 @@ def open_chat(page, cfg: Config) -> bool:
             log.warn("遇到验证码：需要人工在浏览器窗口里过验证（窗口在屏幕外 -2400,-2400）")
             return False
         try:
-            page.get_by_text("消息", exact=True).first.click(timeout=8000)
+            page.get_by_text(cfg.ui_text_message, exact=True).first.click(timeout=8000)
         except Exception:  # noqa: BLE001
             continue
         page.wait_for_timeout(random.randint(6000, 8500))
@@ -154,12 +154,14 @@ def modal_id(page) -> str:
     return m.group(1) if m else ""
 
 
-def close_modal(page) -> None:
+def close_modal(page, cfg: Config | None = None) -> None:
     """关掉弹窗。不关的话下一次点击会点到遮罩，读到上一条的标题/图。"""
     if not modal_id(page):
         return
-    for sel in ('[data-e2e="video-detail-close"]', '[data-e2e="close"]',
-                '[aria-label="关闭"]', '[aria-label="close"]'):
+    raw = (cfg.sel_close_btn if cfg else
+           '[data-e2e="video-detail-close"], [data-e2e="close"], '
+           '[aria-label="关闭"], [aria-label="close"]')
+    for sel in [x.strip() for x in raw.split(",") if x.strip()]:
         try:
             el = page.query_selector(sel)
             if el and el.is_visible():
@@ -198,14 +200,16 @@ def pause_autoplay(page) -> None:
         pass
 
 
-def modal_info(page) -> dict:
+def modal_info(page, cfg: Config | None = None) -> dict:
     """读弹窗自己的标题与大图（只在弹窗作用域内找）。
 
     聊天列表里的分享卡片也有 `[data-e2e="video-desc"]` 且排在弹窗前面，
     直接用 querySelector 会拿到卡片文案（张冠李戴）。这里取页面上最靠下的
     那个 desc，再向上找「不含聊天列表」的最高祖先当作用域。
     """
+    msg_sel = (cfg.sel_msg_item if cfg else MSG_SELECTOR)
     js = r"""() => {
+      const MSG_SEL = arguments[0];
       const out = {desc: '', pics: [], hasVideo: false};
       const visible = (el) => {
         const r = el.getBoundingClientRect();
@@ -213,7 +217,7 @@ def modal_info(page) -> dict:
         return r.width > 0 && r.height > 0 && s.display !== 'none'
             && s.visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight + 300;
       };
-      const ds = Array.from(document.querySelectorAll('[data-e2e="video-desc"]'))
+      const ds = Array.from(document.querySelectorAll(arguments[1]))
         .filter(visible);
       if (!ds.length) return out;
       ds.sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top);
@@ -221,7 +225,7 @@ def modal_info(page) -> dict:
       out.desc = (descEl.innerText || '').trim();
       let scope = descEl, p = descEl.parentElement;
       for (let i = 0; i < 12 && p; i++) {
-        if (p.querySelector('[data-e2e="msg-item-content"]')) break;
+        if (p.querySelector(MSG_SEL)) break;
         scope = p;
         p = p.parentElement;
       }
@@ -263,7 +267,9 @@ def modal_info(page) -> dict:
       return out;
     }"""
     try:
-        return page.evaluate(js) or {"desc": "", "pics": [], "hasVideo": False}
+        return page.evaluate(js, msg_sel,
+                             cfg.sel_video_desc if cfg else '[data-e2e="video-desc"]') \
+            or {"desc": "", "pics": [], "hasVideo": False}
     except Exception:  # noqa: BLE001
         return {"desc": "", "pics": [], "hasVideo": False}
 

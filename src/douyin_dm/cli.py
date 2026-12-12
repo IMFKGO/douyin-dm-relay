@@ -107,7 +107,7 @@ def cmd_list_conversations(cfg: C.Config) -> int:
         page.goto("https://www.douyin.com/", wait_until="domcontentloaded",
                   timeout=60000)
         page.wait_for_timeout(6000)
-        names = F.list_conversations(page)
+        names = F.list_conversations(page, cfg)
         if not names:
             print("没读到会话列表。可能没登录，或页面结构变了。")
             print("先跑 `python -m douyin_dm --login` 扫码登录。")
