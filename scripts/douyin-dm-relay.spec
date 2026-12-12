@@ -11,7 +11,9 @@ from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all
 
-ROOT = Path(SPECPATH).resolve().parent.parent
+# SPECPATH 是 spec 所在的**目录**（.../scripts），退一级才是仓库根。
+# 不要写成 parent.parent —— 那会退到仓库根的上级，找不到 freeze_entry.py。
+ROOT = Path(SPECPATH).resolve().parent
 PUBLIC = ROOT / "src" / "douyin_dm" / "public"
 ICON = PUBLIC / "app.ico"
 
