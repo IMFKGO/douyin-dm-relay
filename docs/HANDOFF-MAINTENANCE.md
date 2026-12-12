@@ -262,3 +262,26 @@ git checkout src/douyin_dm/fetch.py
 `D:/AstrBot/data/plugins/astrbot_plugin_dsh_bridge/main.py`
 搜 `_douyin_dm_fetch` —— 那是"手机收到通知 → 触发取件"的完整实现。
 本仓库是"主动轮询"版本（`--loop`），**两者触发方式不同，别混淆**。
+
+
+---
+
+## 十、补充：提交历史说明（2026-12-12）
+
+远程仓库的部分文件是**通过 GitHub Contents API 逐个提交**的（因为本机 git push
+走代理持续 502）。这导致：
+
+- `git log` 里可能有若干 `add: xxx` 的零散 commit
+- 但**文件内容与本地完全一致**（逐文件 SHA1 比对验证过）
+
+如果你要整理历史：
+
+```bash
+# 方式一：保持现状（推荐，不影响使用）
+# 方式二：squash 成一条（会改写历史，需要 force push）
+git reset --soft $(git rev-list --max-parents=0 HEAD)
+git commit -m "feat: 抖音私信转发器 v1.0.0"
+git push --force origin main
+```
+
+**force push 前确认没有别人在协作。**
